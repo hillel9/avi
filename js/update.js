@@ -1,0 +1,203 @@
+// ─── Game Init ────────────────────────────────────────────────────────────────
+function startGame() {
+  score    = 0;
+  lives    = 3;
+  cam      = 0;
+  frame    = 0;
+  winTimer = 0;
+  shoutTimer = 0;
+  player   = { x: 80, y: GY - 60, w: 28, h: 44, vx: 0, vy: 0,
+               onGround: false, facing: 1, anim: 0, animT: 0, inv: 0, jumping: false };
+  buildLevel();
+  gameState = 'playing';
+}
+
+// ─── Main Update (called once per frame while playing) ────────────────────────
+function update() {
+  if (shoutTimer > 0) shoutTimer--;
+
+  // ── Player horizontal movement ──────────────────────────────────────────
+  let moving = false;
+  if (K['ArrowLeft'] || K['KeyA']) {
+    player.vx = -SPEED; player.facing = -1; moving = true;
+  } else if (K['ArrowRight'] || K['KeyD']) {
+    player.vx =  SPEED; player.facing =  1; moving = true;
+  } else {
+    player.vx *= 0.65; // friction
+  }
+
+  // ── Jump ────────────────────────────────────────────────────────────────
+  const jumpKey = K['ArrowUp'] || K['KeyW'] || K['Space'];
+  if (jumpKey && !player.jumping && player.onGround) {
+    player.vy     = JUMP;
+    player.jumping = true;
+    snd.jump();
+  }
+  if (!jumpKey) player.jumping = false;
+
+  // ── Apply gravity & move ─────────────────────────────────────────────────
+  player.vy += GRAVITY;
+  player.x  += player.vx;
+  player.y  += player.vy;
+  player.x   = Math.max(0, Math.min(player.x, LEVEL_W - player.w));
+  player.onGround = resolveAABB(player);
+
+  if (player.y > H + 120) die();
+  if (player.inv > 0) player.inv--;
+
+  // ── Walk animation ───────────────────────────────────────────────────────
+  player.animT++;
+  if (!player.onGround)            player.anim = 2;
+  else if (moving && player.animT > 8) { player.anim = (player.anim + 1) % 4; player.animT = 0; }
+  else if (!moving)                player.anim = 0;
+
+  // ── Enemies ──────────────────────────────────────────────────────────────
+  enemies.forEach(e => {
+    if (!e.alive) return;
+
+    e.vy += 0.5;
+    e.x  += e.vx;
+    e.y  += e.vy;
+
+    // Platform collision (simplified — only resolve from above)
+    let onGround = false;
+    for (const p of platforms) {
+      if (e.x + e.w <= p.x || e.x >= p.x + p.w || e.y + e.h <= p.y || e.y >= p.y + p.h) continue;
+      const oT = (e.y + e.h) - p.y;
+      if (oT < e.h * 0.6 && e.vy >= 0) { e.y = p.y - e.h; e.vy = 0; onGround = true; }
+      else e.vx *= -1;
+    }
+
+    // Turn around at platform edges so enemies don't fall off
+    if (onGround) {
+      const frontX = e.vx > 0 ? e.x + e.w + 2 : e.x - 2;
+      const hasFloor = platforms.some(p =>
+        frontX > p.x && frontX < p.x + p.w &&
+        e.y + e.h + 8 >= p.y && e.y + e.h <= p.y + 12);
+      if (!hasFloor) e.vx *= -1;
+    }
+
+    // Bounce off level boundaries
+    if (e.x < 0 || e.x + e.w > LEVEL_W) e.vx *= -1;
+
+    // Animate legs
+    e.animT++;
+    if (e.animT > 10) { e.anim = (e.anim + 1) % 2; e.animT = 0; }
+  });
+
+  // ── Collect coins ────────────────────────────────────────────────────────
+  coins.forEach(c => {
+    if (c.taken) return;
+    if (player.x + player.w > c.x && player.x < c.x + 20 &&
+        player.y + player.h > c.y && player.y < c.y + 20) {
+      c.taken = true;
+      score  += 50;
+      snd.coin();
+      burst(c.x + 10, c.y + 10, '#FFD700', 7);
+    }
+  });
+
+  // ── Collect bonus menorah life-up ────────────────────────────────────────
+  lifePickups.forEach(m => {
+    if (m.taken) return;
+    if (player.x + player.w > m.x && player.x < m.x + 24 &&
+        player.y + player.h > m.y && player.y < m.y + 28) {
+      m.taken = true;
+      lives += 1;
+      score += 250;
+      snd.coin();
+      burst(m.x + 12, m.y + 12, '#FFD54F', 12);
+    }
+  });
+
+  // ── Player ↔ Enemy collisions ────────────────────────────────────────────
+  if (player.inv <= 0) {
+    enemies.forEach(e => {
+      if (!e.alive) return;
+      if (player.x + player.w > e.x + 4 && player.x < e.x + e.w - 4 &&
+          player.y + player.h > e.y + 4 && player.y < e.y + e.h - 4) {
+        if (player.vy > 0 && player.y + player.h < e.y + e.h * 0.55) {
+          // Stomp from above
+          e.alive   = false;
+          player.vy = -9;
+          score    += 100;
+          snd.stomp();
+          burst(e.x + e.w / 2, e.y + e.h / 2, '#FF6600', 9);
+        } else {
+          die();
+        }
+      }
+    });
+  }
+
+  // ── Player ↔ Hazard cactus collisions ────────────────────────────────────
+  if (player.inv <= 0) {
+    hazards.forEach(h => {
+      const grow = 0.9 + Math.sin(frame * 0.08 + h.phase) * 0.1;
+      const hh = h.h * grow;
+      const hw = h.w * grow;
+      const hx = h.x - 20 * grow;
+      const hy = h.y - hh;
+
+      if (player.x + player.w > hx + 3 && player.x < hx + hw - 3 &&
+          player.y + player.h > hy + 2 && player.y < hy + hh) {
+        die();
+      }
+    });
+  }
+
+  // ── Reach the goal falafel ───────────────────────────────────────────────
+  if (gameState === 'playing' && player.inv < 9000 &&
+      player.x + player.w > GOAL_X && player.x < GOAL_X + 65 &&
+      player.y + player.h > GY - 90 && player.y < GY) {
+    score      += 1000;
+    player.inv  = 9999;
+    winTimer    = frame + 90;
+    snd.win();
+    burst(GOAL_X + 32, GY - 60, '#FFD700', 25);
+  }
+  if (winTimer && frame >= winTimer) { winTimer = 0; gameState = 'win'; }
+
+  // ── Particles ────────────────────────────────────────────────────────────
+  particles = particles.filter(p => p.life > 0);
+  particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.14; p.life--; });
+
+  // ── Smooth camera follow ─────────────────────────────────────────────────
+  const targetCam = player.x - W * 0.36;
+  cam += (targetCam - cam) * 0.12;
+  cam  = Math.max(0, Math.min(cam, LEVEL_W - W));
+}
+
+// ─── Player death ─────────────────────────────────────────────────────────────
+function die() {
+  if (player.inv > 0) return;
+  lives--;
+  snd.die();
+  shoutX = player.x + player.w / 2;
+  shoutY = player.y - 10;
+  shoutTimer = 40;
+  if (lives <= 0) {
+    setTimeout(() => { gameState = 'gameover'; }, 700);
+    return;
+  }
+  burst(player.x + player.w / 2, player.y + player.h / 2, '#FFE57F', 10);
+  // Respawn near current camera position
+  player.x   = Math.max(80, cam + 90);
+  player.y   = GY - 200;
+  player.vx  = 0;
+  player.vy  = 0;
+  player.inv = 120; // ~2 seconds of invincibility
+}
+
+// ─── Particle burst helper ────────────────────────────────────────────────────
+function burst(x, y, col, n) {
+  for (let i = 0; i < n; i++) {
+    particles.push({
+      x, y, col,
+      vx:   (Math.random() - 0.5) * 8,
+      vy:   (Math.random() - 0.5) * 7 - 2,
+      life: 32 + Math.random() * 18,
+      sz:   3  + Math.random() * 4,
+    });
+  }
+}

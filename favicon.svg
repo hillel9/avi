@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF8C00"/>
+      <stop offset="1" stop-color="#FFB347"/>
+    </linearGradient>
+    <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E8A838"/>
+      <stop offset="1" stop-color="#C4861A"/>
+    </linearGradient>
+    <linearGradient id="falafel" x1="0.2" y1="0.2" x2="0.9" y2="0.9">
+      <stop offset="0" stop-color="#CD853F"/>
+      <stop offset="0.5" stop-color="#8B4513"/>
+      <stop offset="1" stop-color="#5D3A1A"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" fill="url(#sky)"/>
+  <circle cx="26" cy="7" r="5" fill="#FFF9C4"/>
+  <rect y="18" width="32" height="14" fill="url(#sand)"/>
+  <!-- Jump arc + falafel -->
+  <path d="M10 20 Q16 6 22 12" stroke="#2C1810" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <circle cx="22" cy="12" r="6" fill="url(#falafel)"/>
+  <circle cx="21" cy="11" r="2" fill="#3D2817"/>
+</svg>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Avi the Jumper</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="c" width="800" height="500"></canvas>
+
+<!--
+  Load order matters: constants first (shared state),
+  then logic modules, then rendering modules,
+  and game.js last (it defines canvas/ctx and starts the loop).
+-->
+<script src="js/constants.js"></script>  <!-- W, H, GY, game state vars   -->
+<script src="js/audio.js"></script>      <!-- beep(), snd.*               -->
+<script src="js/input.js"></script>      <!-- K{}, keydown/keyup          -->
+<script src="js/level.js"></script>      <!-- buildLevel()                -->
+<script src="js/physics.js"></script>    <!-- resolveAABB()               -->
+<script src="js/update.js"></script>     <!-- startGame(), update(), die()-->
+<script src="js/draw.js"></script>       <!-- rrect, background, HUD, etc.-->
+<script src="js/player.js"></script>     <!-- drawAvi()                   -->
+<script src="js/enemy.js"></script>      <!-- drawScorpion()              -->
+<script src="js/screens.js"></script>    <!-- drawStart/Over/Win()        -->
+<script src="js/game.js"></script>       <!-- canvas, ctx, loop() — LAST  -->
+
+</body>
+</html>
