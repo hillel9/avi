@@ -4,12 +4,12 @@ const K = {};
 document.addEventListener('keydown', e => {
   K[e.code] = true;
   // Prevent page scrolling with arrow/space keys
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyS'].includes(e.code)) {
     e.preventDefault();
   }
   // Any non-playing screen: Space/Enter starts or restarts
-  if ((e.code === 'Space' || e.code === 'Enter') && gameState !== 'playing') {
-    startGame();
+  if ((e.code === 'Space' || e.code === 'Enter') && gameState !== 'playing' && gameState !== 'levelSplash') {
+    startGame(gameState === 'gameover' ? currentLevel : 1);
   }
 });
 

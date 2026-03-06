@@ -23,19 +23,22 @@ function dune(x, bY, w, h) {
   ctx.closePath(); ctx.fill();
 }
 
-function drawPalmTree(x, baseY, scale = 1) {
+function drawPalmTree(x, baseY, scale = 1, silhouette = false) {
   ctx.save();
   ctx.translate(x, baseY);
   ctx.scale(scale, scale);
 
-  // Trunk
-  ctx.fillStyle = '#7B4F1D';
+  const trunk = silhouette ? '#1a1208' : '#7B4F1D';
+  const trunk2 = silhouette ? '#0f0a0a' : '#94602A';
+  const frond = silhouette ? '#0d0a08' : '#2E7D32';
+  const frond2 = silhouette ? '#0a0806' : '#43A047';
+
+  ctx.fillStyle = trunk;
   ctx.fillRect(-4, -58, 8, 58);
-  ctx.fillStyle = '#94602A';
+  ctx.fillStyle = trunk2;
   [-48, -36, -24, -12].forEach(y => ctx.fillRect(-5, y, 10, 2));
 
-  // Fronds
-  ctx.fillStyle = '#2E7D32';
+  ctx.fillStyle = frond;
   [
     [-24, -58, 26, 8],
     [-20, -66, 24, 7],
@@ -44,61 +47,138 @@ function drawPalmTree(x, baseY, scale = 1) {
     [10, -58, 26, 8],
   ].forEach(([fx, fy, fw, fh]) => ctx.fillRect(fx, fy, fw, fh));
 
-  ctx.fillStyle = '#43A047';
+  ctx.fillStyle = frond2;
   ctx.fillRect(-2, -64, 16, 4);
 
   ctx.restore();
 }
 
+// ─── Level splash screen ───────────────────────────────────────────────────────
+function drawLevelSplash() {
+  const savedCam = cam;
+  cam = 0;
+  drawBG();
+  cam = savedCam;
+
+  // Dark overlay
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.fillRect(0, 0, W, H);
+
+  // Level name panel
+  const name = LEVEL_NAMES[currentLevel] || 'Level ' + currentLevel;
+  ctx.fillStyle = 'rgba(0,0,0,0.7)';
+  rrect(W / 2 - 220, H / 2 - 55, 440, 110, 16);
+  ctx.fill();
+  ctx.strokeStyle = '#FFD700';
+  ctx.lineWidth = 3;
+  rrect(W / 2 - 220, H / 2 - 55, 440, 110, 16);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#FFD700';
+  ctx.font = 'bold 36px monospace';
+  ctx.fillText(name, W / 2, H / 2 - 10);
+  ctx.fillStyle = '#FFF9C4';
+  ctx.font = '14px monospace';
+  ctx.fillText('Starting in ' + Math.max(1, Math.ceil(splashTimer / 60)) + '...', W / 2, H / 2 + 28);
+
+  ctx.textAlign = 'left';
+}
+
 // ─── Background ───────────────────────────────────────────────────────────────
 function drawBG() {
-  // Sky gradient
-  const g = ctx.createLinearGradient(0, 0, 0, GY);
-  g.addColorStop(0, '#C94B10'); g.addColorStop(0.4, '#FF8C00');
-  g.addColorStop(0.8, '#FFB347'); g.addColorStop(1, '#FFD4A0');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const isNight = currentLevel >= 2;
 
-  // Sun
-  const sunX = W * 0.82 - (cam * 0.008 % W);
-  ctx.fillStyle = '#FFF9C4'; ctx.beginPath(); ctx.arc(sunX, 60, 44, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#FFF176'; ctx.beginPath(); ctx.arc(sunX, 60, 34, 0, Math.PI * 2); ctx.fill();
+  if (isNight) {
+    // Night desert sky
+    const g = ctx.createLinearGradient(0, 0, 0, GY);
+    g.addColorStop(0, '#0a0a1a'); g.addColorStop(0.3, '#1a1a3a');
+    g.addColorStop(0.6, '#2d1b4e'); g.addColorStop(1, '#1a0f2e');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
-  // Sand dunes (parallax 0.28)
-  ctx.fillStyle = '#B8780E';
-  for (let i = 0; i < 12; i++) {
-    const dx = ((i * 260 - cam * 0.28) % (W + 320)) - 160;
-    dune(dx, GY + 1, 270, 38);
+    // Stars
+    ctx.fillStyle = '#FFFFFF';
+    for (let i = 0; i < 80; i++) {
+      const sx = ((i * 137 + 42) % (W + 200)) - 100 - cam * 0.02;
+      const sy = (i * 73 + 19) % (GY - 40) + 20;
+      const twinkle = 0.4 + Math.sin(frame * 0.03 + i) * 0.3;
+      ctx.globalAlpha = twinkle;
+      ctx.beginPath(); ctx.arc(sx, sy, 1 + (i % 3), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Moon
+    const moonX = W * 0.78 - (cam * 0.006 % W);
+    ctx.fillStyle = '#FFFDE7'; ctx.beginPath(); ctx.arc(moonX, 55, 32, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1a1a3a'; ctx.beginPath(); ctx.arc(moonX + 8, 50, 12, 0, Math.PI * 2); ctx.fill();
+
+    // Darker sand dunes
+    ctx.fillStyle = '#3d2e1a';
+    for (let i = 0; i < 12; i++) {
+      const dx = ((i * 260 - cam * 0.28) % (W + 320)) - 160;
+      dune(dx, GY + 1, 270, 38);
+    }
+
+    [
+      [120, 0.84], [520, 0.76], [910, 0.88], [1320, 0.8],
+      [1710, 0.92], [2130, 0.78], [2550, 0.9], [2960, 0.82],
+      [3380, 0.86], [3810, 0.76], [4260, 0.9], [4720, 0.82],
+    ].forEach(([x, scale]) => drawPalmTree(x - cam * 0.38, GY, scale, true));
+  } else {
+    // Day desert sky
+    const g = ctx.createLinearGradient(0, 0, 0, GY);
+    g.addColorStop(0, '#C94B10'); g.addColorStop(0.4, '#FF8C00');
+    g.addColorStop(0.8, '#FFB347'); g.addColorStop(1, '#FFD4A0');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    const sunX = W * 0.82 - (cam * 0.008 % W);
+    ctx.fillStyle = '#FFF9C4'; ctx.beginPath(); ctx.arc(sunX, 60, 44, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FFF176'; ctx.beginPath(); ctx.arc(sunX, 60, 34, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#B8780E';
+    for (let i = 0; i < 12; i++) {
+      const dx = ((i * 260 - cam * 0.28) % (W + 320)) - 160;
+      dune(dx, GY + 1, 270, 38);
+    }
+
+    [
+      [120, 0.84], [520, 0.76], [910, 0.88], [1320, 0.8],
+      [1710, 0.92], [2130, 0.78], [2550, 0.9], [2960, 0.82],
+      [3380, 0.86], [3810, 0.76], [4260, 0.9], [4720, 0.82],
+    ].forEach(([x, scale]) => drawPalmTree(x - cam * 0.38, GY, scale));
   }
-
-  // Palm trees closer to camera (parallax 0.38, drawn after dunes)
-  [
-    [120, 0.84], [520, 0.76], [910, 0.88], [1320, 0.8],
-    [1710, 0.92], [2130, 0.78], [2550, 0.9], [2960, 0.82],
-    [3380, 0.86], [3810, 0.76], [4260, 0.9], [4720, 0.82],
-  ].forEach(([x, scale]) => drawPalmTree(x - cam * 0.38, GY, scale));
 }
 
 // ─── Platforms & Ground ───────────────────────────────────────────────────────
 function drawPlatforms() {
+  const isNight = currentLevel >= 2;
   platforms.forEach(p => {
     const sx = p.x - cam;
     if (sx + p.w < 0 || sx > W) return;
 
     if (p.t === 0) {
-      // Sandy ground
       const g = ctx.createLinearGradient(0, p.y, 0, p.y + 32);
-      g.addColorStop(0, '#E8A838'); g.addColorStop(0.3, '#C4861A'); g.addColorStop(1, '#8B5E0A');
+      if (isNight) {
+        g.addColorStop(0, '#5c4520'); g.addColorStop(0.3, '#3d2e14'); g.addColorStop(1, '#2a1f0d');
+      } else {
+        g.addColorStop(0, '#E8A838'); g.addColorStop(0.3, '#C4861A'); g.addColorStop(1, '#8B5E0A');
+      }
       ctx.fillStyle = g; ctx.fillRect(sx, p.y, p.w, p.h);
-      ctx.fillStyle = '#F0B840'; ctx.fillRect(sx, p.y, p.w, 3);
+      ctx.fillStyle = isNight ? '#4a3818' : '#F0B840'; ctx.fillRect(sx, p.y, p.w, 3);
       ctx.strokeStyle = 'rgba(0,0,0,0.12)'; ctx.lineWidth = 1;
       for (let tx = Math.ceil(sx / 42) * 42; tx < sx + p.w; tx += 42) {
         ctx.beginPath(); ctx.moveTo(tx, p.y); ctx.lineTo(tx, p.y + 22); ctx.stroke();
       }
     } else {
-      // Brick platform
-      ctx.fillStyle = '#C8962A'; ctx.fillRect(sx, p.y, p.w, p.h);
-      ctx.fillStyle = '#F0B640'; ctx.fillRect(sx, p.y, p.w, 3);
-      ctx.fillStyle = '#A07010'; ctx.fillRect(sx, p.y + p.h - 3, p.w, 3);
+      if (isNight) {
+        ctx.fillStyle = '#6b5a2a'; ctx.fillRect(sx, p.y, p.w, p.h);
+        ctx.fillStyle = '#7a6828'; ctx.fillRect(sx, p.y, p.w, 3);
+        ctx.fillStyle = '#4a3a10'; ctx.fillRect(sx, p.y + p.h - 3, p.w, 3);
+      } else {
+        ctx.fillStyle = '#C8962A'; ctx.fillRect(sx, p.y, p.w, p.h);
+        ctx.fillStyle = '#F0B640'; ctx.fillRect(sx, p.y, p.w, 3);
+        ctx.fillStyle = '#A07010'; ctx.fillRect(sx, p.y + p.h - 3, p.w, 3);
+      }
       ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 1;
       for (let tx = sx; tx < sx + p.w; tx += 22) {
         ctx.beginPath(); ctx.moveTo(tx, p.y); ctx.lineTo(tx, p.y + p.h); ctx.stroke();
@@ -109,18 +189,20 @@ function drawPlatforms() {
   drawHazards();
 }
 
-function drawCactus(x, gy, scale = 1) {
+function drawCactus(x, gy, scale = 1, silhouette = false) {
   if (x < -50 || x > W + 50) return;
   ctx.save();
   ctx.translate(x, gy);
   ctx.scale(scale, scale);
-  ctx.fillStyle = '#2E7D32';
+  const col1 = silhouette ? '#1a2518' : '#4A9B4A';
+  const col2 = silhouette ? '#0f1810' : '#5CB85C';
+  ctx.fillStyle = col1;
   ctx.fillRect(-5, -55, 10, 55);
   ctx.fillRect(-20, -38, 15, 8);
   ctx.fillRect(-20, -50, 8, 16);
   ctx.fillRect(5, -32, 15, 8);
   ctx.fillRect(12, -43, 8, 16);
-  ctx.fillStyle = '#388E3C';
+  ctx.fillStyle = col2;
   ctx.fillRect(-4, -57, 8, 5);
   ctx.restore();
 }
@@ -131,7 +213,7 @@ function drawHazards() {
     if (sx < -50 || sx > W + 50) return;
 
     const grow = 0.9 + Math.sin(frame * 0.08 + h.phase) * 0.1;
-    drawCactus(sx, h.y, grow);
+    drawCactus(sx, h.y, grow, currentLevel >= 2);
   });
 }
 
@@ -326,6 +408,8 @@ function drawHUD() {
 
   ctx.fillStyle = '#FFD700'; ctx.font = 'bold 15px monospace';
   ctx.fillText('SCORE: ' + score, 10, 22);
+  ctx.fillStyle = '#FFF9C4'; ctx.font = '12px monospace';
+  ctx.fillText(LEVEL_NAMES[currentLevel] || 'Level ' + currentLevel, 140, 22);
 
   const taken = coins.filter(c => c.taken).length;
   ctx.font = '14px monospace';

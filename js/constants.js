@@ -7,13 +7,17 @@ const LEVEL_W = 5200;  // total level width in pixels
 const GY      = 405;   // ground Y position
 const GOAL_X  = 5060;  // X position of the final falafel
 
+const LEVEL_NAMES = { 1: 'Negev Desert', 2: 'Night Shift' };
+
 // ─── Physics ──────────────────────────────────────────────────────────────────
 const GRAVITY = 0.55;
 const SPEED   = 4.5;
 const JUMP    = -12.5;
 
 // ─── Mutable game state (reset each new game via startGame) ──────────────────
-let gameState = 'start'; // 'start' | 'playing' | 'gameover' | 'win'
+let gameState   = 'start'; // 'start' | 'levelSplash' | 'playing' | 'gameover' | 'win'
+let currentLevel = 1;      // 1 = day desert, 2 = night desert (headlamp)
+let splashTimer = 0;        // frames before level starts
 let score     = 0;
 let lives     = 3;
 let cam       = 0;
@@ -31,4 +35,5 @@ let enemies   = [];
 let coins     = [];
 let lifePickups = [];
 let hazards   = [];
+let birds     = [];  // Nesher — level 2 only, horizontal flyers
 let particles = [];

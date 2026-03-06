@@ -36,7 +36,7 @@ function drawStart() {
   // Controls panel
   ctx.fillStyle = 'rgba(0,0,0,0.55)'; rrect(W / 2 - 230, 275, 460, 40, 8); ctx.fill();
   ctx.fillStyle = '#FFD700'; ctx.font = '13px monospace';
-  ctx.fillText('ARROWS / WASD: Move         UP / SPACE: Jump', W / 2, 300);
+  ctx.fillText('ARROWS / WASD: Move    UP / SPACE: Jump    DOWN / S: Squat', W / 2, 300);
 
   // Blinking prompt
   if (Math.floor(frame / 28) % 2 === 0) {
@@ -86,6 +86,8 @@ function drawWin() {
 
   ctx.fillStyle = '#FFFFFF'; ctx.font = '22px monospace';
   ctx.fillText('Avi got his Falafel back!', W / 2, 170);
+  ctx.font = '16px monospace'; ctx.fillStyle = '#B0BEC5';
+  ctx.fillText('(Level 2 complete — night shift done!)', W / 2, 195);
 
   ctx.fillStyle = '#FFD700'; ctx.font = 'bold 26px monospace';
   ctx.fillText('FINAL SCORE: ' + score, W / 2, 220);

@@ -1,26 +1,32 @@
 // ─── Game Init ────────────────────────────────────────────────────────────────
-function startGame() {
+function startGame(level = 1) {
+  currentLevel = level;
   score    = 0;
   lives    = 3;
   cam      = 0;
   frame    = 0;
   winTimer = 0;
   shoutTimer = 0;
+  splashTimer = 180;  // 3 sec splash
   player   = { x: 80, y: GY - 60, w: 28, h: 44, vx: 0, vy: 0,
-               onGround: false, facing: 1, anim: 0, animT: 0, inv: 0, jumping: false };
-  buildLevel();
-  gameState = 'playing';
+               onGround: false, facing: 1, anim: 0, animT: 0, inv: 0, jumping: false, squatting: false };
+  buildLevel(level);
+  gameState = 'levelSplash';
 }
 
 // ─── Main Update (called once per frame while playing) ────────────────────────
 function update() {
   if (shoutTimer > 0) shoutTimer--;
 
+  // ── Squat (down arrow / S) ──────────────────────────────────────────────
+  const downKey = K['ArrowDown'] || K['KeyS'];
+  player.squatting = downKey && player.onGround;
+
   // ── Player horizontal movement ──────────────────────────────────────────
   let moving = false;
-  if (K['ArrowLeft'] || K['KeyA']) {
+  if (!player.squatting && (K['ArrowLeft'] || K['KeyA'])) {
     player.vx = -SPEED; player.facing = -1; moving = true;
-  } else if (K['ArrowRight'] || K['KeyD']) {
+  } else if (!player.squatting && (K['ArrowRight'] || K['KeyD'])) {
     player.vx =  SPEED; player.facing =  1; moving = true;
   } else {
     player.vx *= 0.65; // friction
@@ -48,6 +54,7 @@ function update() {
   // ── Walk animation ───────────────────────────────────────────────────────
   player.animT++;
   if (!player.onGround)            player.anim = 2;
+  else if (player.squatting)      player.anim = 4;  // squat
   else if (moving && player.animT > 8) { player.anim = (player.anim + 1) % 4; player.animT = 0; }
   else if (!moving)                player.anim = 0;
 
@@ -130,6 +137,33 @@ function update() {
     });
   }
 
+  // ── Nesher birds (level 2) — move and wrap ─────────────────────────────────
+  birds.forEach(b => {
+    if (!b.alive) return;
+    b.x += b.vx;
+    if (b.x < -60) b.x = LEVEL_W + 60;
+    if (b.x > LEVEL_W + 60) b.x = -60;
+  });
+
+  // ── Player ↔ Nesher bird collisions (stomp = kill, side = die) ────────────
+  if (player.inv <= 0 && birds.length > 0) {
+    birds.forEach(b => {
+      if (!b.alive) return;
+      if (player.x + player.w > b.x + 4 && player.x < b.x + b.w - 4 &&
+          player.y + player.h > b.y + 4 && player.y < b.y + b.h - 4) {
+        if (player.vy > 0 && player.y + player.h < b.y + b.h * 0.55) {
+          b.alive = false;
+          player.vy = -9;
+          score += 100;
+          snd.stomp();
+          burst(b.x + b.w / 2, b.y + b.h / 2, '#FF6600', 9);
+        } else {
+          die();
+        }
+      }
+    });
+  }
+
   // ── Player ↔ Hazard cactus collisions ────────────────────────────────────
   if (player.inv <= 0) {
     hazards.forEach(h => {
@@ -156,7 +190,19 @@ function update() {
     snd.win();
     burst(GOAL_X + 32, GY - 60, '#FFD700', 25);
   }
-  if (winTimer && frame >= winTimer) { winTimer = 0; gameState = 'win'; }
+  if (winTimer && frame >= winTimer) {
+    winTimer = 0;
+    if (currentLevel === 1) {
+      currentLevel = 2;
+      buildLevel(2);
+      player.x = 80; player.y = GY - 60; player.vx = 0; player.vy = 0;
+      player.inv = 0; cam = 0;
+      splashTimer = 180;
+      gameState = 'levelSplash';
+    } else {
+      gameState = 'win';
+    }
+  }
 
   // ── Particles ────────────────────────────────────────────────────────────
   particles = particles.filter(p => p.life > 0);
