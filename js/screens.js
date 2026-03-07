@@ -27,7 +27,7 @@ function drawStart() {
   // Story panel
   ctx.fillStyle = 'rgba(0,0,0,0.68)'; rrect(W / 2 - 260, 162, 520, 108, 10); ctx.fill();
   ctx.fillStyle = '#FFFFFF'; ctx.font = '14px monospace';
-  ctx.fillText('Desert bandits have STOLEN Avis precious FALAFEL!', W / 2, 187);
+  ctx.fillText("Desert bandits have STOLEN Avi's precious FALAFEL!", W / 2, 187);
   ctx.fillText('Help Avi jump through the blazing Negev desert,', W / 2, 207);
   ctx.fillText('stomp scorpions and reclaim his holy falafel!', W / 2, 227);
   ctx.fillStyle = '#FFB347'; ctx.font = 'bold 13px monospace';
@@ -41,7 +41,7 @@ function drawStart() {
   // Blinking prompt
   if (Math.floor(frame / 28) % 2 === 0) {
     ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 20px monospace';
-    ctx.fillText('PRESS SPACE OR ENTER TO START', W / 2, 352);
+    ctx.fillText('PRESS SPACE OR CLICK NEW GAME', W / 2, 352);
   }
 
   // Avi & scorpion face-off on the sides, below the text panels

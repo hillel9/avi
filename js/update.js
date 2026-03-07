@@ -1,17 +1,18 @@
 // ─── Game Init ────────────────────────────────────────────────────────────────
-function startGame(level = 1) {
+function startGame(level = 1, saved = null) {
   currentLevel = level;
-  score    = 0;
-  lives    = 3;
+  score    = saved ? saved.score : 0;
+  lives    = saved ? saved.lives : 3;  // lives = menorah count (3 to start + pickups)
   cam      = 0;
   frame    = 0;
   winTimer = 0;
   shoutTimer = 0;
-  splashTimer = 180;  // 3 sec splash
+  splashTimer = 180;
   player   = { x: 80, y: GY - 60, w: 28, h: 44, vx: 0, vy: 0,
                onGround: false, facing: 1, anim: 0, animT: 0, inv: 0, jumping: false, squatting: false };
   buildLevel(level);
   gameState = 'levelSplash';
+  if (currentUser) saveUserProgress(currentUser, currentLevel, score, lives);  // register user so they appear in list
 }
 
 // ─── Main Update (called once per frame while playing) ────────────────────────
@@ -24,10 +25,11 @@ function update() {
 
   // ── Player horizontal movement ──────────────────────────────────────────
   let moving = false;
-  if (!player.squatting && (K['ArrowLeft'] || K['KeyA'])) {
-    player.vx = -SPEED; player.facing = -1; moving = true;
-  } else if (!player.squatting && (K['ArrowRight'] || K['KeyD'])) {
-    player.vx =  SPEED; player.facing =  1; moving = true;
+  const moveSpeed = player.squatting ? SPEED * 0.45 : SPEED;
+  if (K['ArrowLeft'] || K['KeyA']) {
+    player.vx = -moveSpeed; player.facing = -1; moving = true;
+  } else if (K['ArrowRight'] || K['KeyD']) {
+    player.vx =  moveSpeed; player.facing =  1; moving = true;
   } else {
     player.vx *= 0.65; // friction
   }
@@ -43,10 +45,18 @@ function update() {
 
   // ── Apply gravity & move ─────────────────────────────────────────────────
   player.vy += GRAVITY;
-  player.x  += player.vx;
   player.y  += player.vy;
+  const nextX = player.x + player.vx;
+  if (overlapsOverheadPlatform(nextX, player.y, player.w, player.h)) {
+    player.vx = 0;
+  } else {
+    player.x = nextX;
+  }
   player.x   = Math.max(0, Math.min(player.x, LEVEL_W - player.w));
   player.onGround = resolveAABB(player);
+  if (overlapsOverheadPlatform(player.x, player.y, player.w, player.h)) {
+    player.vx = 0;
+  }
 
   if (player.y > H + 120) die();
   if (player.inv > 0) player.inv--;
@@ -199,8 +209,10 @@ function update() {
       player.inv = 0; cam = 0;
       splashTimer = 180;
       gameState = 'levelSplash';
+      if (currentUser) saveUserProgress(currentUser, currentLevel, score, lives);
     } else {
       gameState = 'win';
+      if (currentUser) saveUserProgress(currentUser, currentLevel, score, lives);
     }
   }
 
@@ -218,11 +230,13 @@ function update() {
 function die() {
   if (player.inv > 0) return;
   lives--;
-  snd.die();
   shoutX = player.x + player.w / 2;
   shoutY = player.y - 10;
   shoutTimer = 40;
   if (lives <= 0) {
+    if (currentLevel === 1 && currentUser) {
+      saveUserProgress(currentUser, 1, 0, 3);  // user stays in list as level 1, fresh start
+    }
     setTimeout(() => { gameState = 'gameover'; }, 700);
     return;
   }

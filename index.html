@@ -9,7 +9,88 @@
 </head>
 <body>
 
-<canvas id="c" width="800" height="500"></canvas>
+<canvas id="c" width="800" height="500" class="hidden"></canvas>
+
+<!-- ─── HTML Start Screen ──────────────────────────────────────────────── -->
+<div id="start-screen">
+  <div class="ss-sky">
+    <div class="ss-sun"></div>
+    <div class="ss-pyramids">
+      <div class="ss-pyramid" style="left:5%;width:170px;height:130px"></div>
+      <div class="ss-pyramid" style="left:30%;width:130px;height:100px"></div>
+      <div class="ss-pyramid" style="left:58%;width:155px;height:118px"></div>
+      <div class="ss-pyramid" style="left:80%;width:100px;height:80px"></div>
+    </div>
+  </div>
+  <div class="ss-sand">
+    <div class="ss-cactus" style="left:16%">
+      <div class="cc-trunk"></div>
+      <div class="cc-arm-l"></div>
+      <div class="cc-arm-r"></div>
+    </div>
+    <div class="ss-cactus" style="left:48%">
+      <div class="cc-trunk"></div>
+      <div class="cc-arm-l"></div>
+      <div class="cc-arm-r"></div>
+    </div>
+    <div class="ss-cactus" style="left:74%">
+      <div class="cc-trunk"></div>
+      <div class="cc-arm-l"></div>
+      <div class="cc-arm-r"></div>
+    </div>
+  </div>
+  <div class="ss-content">
+    <div class="ss-title-panel">
+      <h1>AVI THE JUMPER</h1>
+      <p class="ss-tagline">— AN ISRAELI AC TECHNICIAN ADVENTURE —</p>
+    </div>
+    <div class="ss-story-panel">
+      <p>Desert bandits have <strong>STOLEN</strong> Avi's precious <strong>FALAFEL!</strong></p>
+      <p>Jump through the blazing Negev, stomp scorpions and reclaim his holy falafel!</p>
+      <p class="ss-tips">Collect mini-falafels &nbsp;★&nbsp; Stomp scorpions &nbsp;★&nbsp; Reach BIG FALAFEL!</p>
+    </div>
+    <div class="ss-controls-panel">
+      <span>ARROWS / WASD: Move</span>
+      <span>UP / SPACE: Jump</span>
+      <span>DOWN / S: Squat</span>
+    </div>
+    <button id="btn-new-game" class="ss-btn-play">▶ &nbsp;NEW GAME</button>
+    <p class="ss-blink">PRESS SPACE OR ENTER TO START</p>
+    <div class="ss-characters">
+      <div class="ss-avi" title="Avi">
+        <div class="avi-cap"></div>
+        <div class="avi-face"></div>
+        <div class="avi-body"></div>
+        <div class="avi-leg-l"></div>
+        <div class="avi-leg-r"></div>
+      </div>
+      <div class="ss-scorpion" title="Scorpion">
+        <div class="sc-body"></div>
+        <div class="sc-tail"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── User selection overlay ─────────────────────────────────────────── -->
+<div id="switch-user-wrap" class="switch-user-wrap hidden">
+  <button id="btn-switch-user">Switch user</button>
+</div>
+
+<div id="user-overlay" class="user-overlay hidden">
+  <div class="user-panel">
+    <h2>AVI THE JUMPER</h2>
+    <div id="user-list-section">
+      <div id="user-list"></div>
+    </div>
+    <div id="new-game-section">
+      <p id="user-divider" class="user-divider">— or start new —</p>
+      <input type="text" id="nickname-input" placeholder="Enter nickname" maxlength="8" />
+      <button id="btn-start">Start new game</button>
+    </div>
+    <button id="btn-reset" class="btn-secondary">Reset all progress</button>
+  </div>
+</div>
 
 <!--
   Load order matters: constants first (shared state),
@@ -17,6 +98,7 @@
   and game.js last (it defines canvas/ctx and starts the loop).
 -->
 <script src="js/constants.js"></script>  <!-- W, H, GY, game state vars   -->
+<script src="js/storage.js"></script>   <!-- loadStorage, saveUserProgress -->
 <script src="js/audio.js"></script>      <!-- beep(), snd.*               -->
 <script src="js/input.js"></script>      <!-- K{}, keydown/keyup          -->
 <script src="js/level.js"></script>      <!-- buildLevel()                -->
@@ -27,6 +109,7 @@
 <script src="js/enemy.js"></script>      <!-- drawScorpion()              -->
 <script src="js/screens.js"></script>    <!-- drawStart/Over/Win()        -->
 <script src="js/game.js"></script>       <!-- canvas, ctx, loop() — LAST  -->
+<script src="js/userSelect.js"></script> <!-- user overlay, init after game -->
 
 </body>
 </html>

@@ -15,11 +15,12 @@ const SPEED   = 4.5;
 const JUMP    = -12.5;
 
 // ─── Mutable game state (reset each new game via startGame) ──────────────────
-let gameState   = 'start'; // 'start' | 'levelSplash' | 'playing' | 'gameover' | 'win'
+let gameState   = 'start'; // 'start' | 'userSelect' | 'levelSplash' | 'playing' | 'gameover' | 'win'
 let currentLevel = 1;      // 1 = day desert, 2 = night desert (headlamp)
+let currentUser  = null;   // nickname of active player
 let splashTimer = 0;        // frames before level starts
 let score     = 0;
-let lives     = 3;
+let lives     = 3;  // menorah count: 3 to start + collect menorah pickups
 let cam       = 0;
 let frame     = 0;
 let winTimer  = 0;

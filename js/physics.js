@@ -2,6 +2,16 @@
 // Tests the entity against every platform and pushes it out of overlaps.
 // Returns true if the entity is standing on solid ground this frame.
 
+function overlapsOverheadPlatform(ex, ey, ew, eh) {
+  for (const p of platforms) {
+    if (p.y >= GY - 10) continue;  // skip ground
+    if (ex + ew <= p.x || ex >= p.x + p.w || ey + eh <= p.y || ey >= p.y + p.h) continue;
+    if (ey + eh <= p.y + 3) continue;  // standing on this platform — not an overhead obstacle
+    return true;
+  }
+  return false;
+}
+
 function resolveAABB(ent) {
   let grounded = false;
 
@@ -27,6 +37,16 @@ function resolveAABB(ent) {
     } else if (min === overlapBottom && ent.vy < 0) {
       ent.y = py + ph;
       ent.vy = 0;
+    } else if (min === overlapBottom && ent.vy >= 0) {
+      // Head hitting ceiling while on ground — push out horizontally to stop walking under
+      const entCenter = ex + ew / 2;
+      const pCenter = px + pw / 2;
+      if (entCenter < pCenter) {
+        ent.x = px - ew;
+      } else {
+        ent.x = px + pw;
+      }
+      ent.vx = 0;
     } else if (min === overlapLeft) {
       ent.x = px - ew;
       ent.vx = 0;

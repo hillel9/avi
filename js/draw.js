@@ -415,10 +415,27 @@ function drawHUD() {
   ctx.font = '14px monospace';
   ctx.fillText('FALAFEL: ' + taken + '/' + coins.length, W / 2 - 50, 22);
 
-  // Menorah icons for lives
-  ctx.fillText('LIVES:', W - 175, 22);
-  for (let i = 0; i < lives; i++) {
-    drawMenorah(W - 92 + i * 28, 19, 0.45, 0);
+  // Menorah icon + live count and username — right side, no overlap
+  const countX = W - 10;
+  const userMaxW = 100;
+  drawMenorah(countX - 32, 19, 0.4, 0);  // menorah right next to the number
+  ctx.font = 'bold 14px monospace';
+  ctx.fillStyle = '#FFD54F';
+  ctx.textAlign = 'right';
+  ctx.fillText('×' + lives, countX, 22);
+  ctx.textAlign = 'left';
+
+  if (currentUser) {
+    ctx.font = '12px monospace';
+    ctx.fillStyle = '#B0BEC5';
+    ctx.textAlign = 'right';
+    let displayName = currentUser;
+    while (ctx.measureText(displayName + '…').width > userMaxW && displayName.length > 0) {
+      displayName = displayName.slice(0, -1);
+    }
+    if (displayName.length < currentUser.length) displayName += '…';
+    ctx.fillText(displayName, countX - 55, 22);  // left of menorah + count
+    ctx.textAlign = 'left';
   }
 
   // Progress bar at bottom
