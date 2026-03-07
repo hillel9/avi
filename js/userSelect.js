@@ -82,9 +82,19 @@
     showUserSelect();
   };
 
-  // Canvas click (original start screen): click anywhere to start
-  document.getElementById('c').addEventListener('click', function() {
-    if (gameState === 'start') showUserSelect();
+  // Canvas click: start screen → start; menu button during game → menu
+  document.getElementById('c').addEventListener('click', function(e) {
+    if (gameState === 'start') { showUserSelect(); return; }
+    if (['playing', 'levelSplash', 'gameover', 'win'].includes(gameState)) {
+      const canvas = document.getElementById('c');
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (800 / rect.width);
+      const y = (e.clientY - rect.top) * (500 / rect.height);
+      if (x >= MENU_BTN.x && x <= MENU_BTN.x + MENU_BTN.w &&
+          y >= MENU_BTN.y && y <= MENU_BTN.y + MENU_BTN.h) {
+        showUserSelect();
+      }
+    }
   });
 
   document.getElementById('btn-switch-user').onclick = function() {

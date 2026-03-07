@@ -41,6 +41,7 @@ function loop() {
     splashTimer--;
     if (splashTimer <= 0) {
       splashTimer = 0;
+      if (currentLevel === 3) buildLevel(3, 'desert');  // rebuild for desert intro
       gameState = 'playing';
     }
     drawLevelSplash();
@@ -50,7 +51,22 @@ function loop() {
     canvas.classList.remove('hidden');
     startScreen.classList.add('hidden');
     switchWrap.classList.add('hidden');
-    update();
+
+    if (level3Phase === 'transition') {
+      holeTransitionTimer--;
+      if (holeTransitionTimer <= 0) {
+        level3Phase = 'cave';
+        buildLevel(3, 'cave');
+        player.x = 80;
+        player.y = CAVE_FLOOR_Y - 44;
+        player.vx = 0;
+        player.vy = 0;
+        player.inv = 0;
+        cam = 0;
+      }
+    } else {
+      update();
+    }
     drawBG();
     drawPlatforms();
     drawGoal();
@@ -60,7 +76,8 @@ function loop() {
       if (!e.alive) return;
       const sx = e.x - cam;
       if (sx + e.w < -10 || sx > W + 10) return;
-      drawScorpion(sx, e.y, e.vx < 0 ? -1 : 1, e.anim);
+      if (e.type === 'mouse') drawMouse(sx, e.y, e.vx < 0 ? -1 : 1, e.anim);
+      else drawScorpion(sx, e.y, e.vx < 0 ? -1 : 1, e.anim);
     });
     birds.forEach(b => {
       if (!b.alive) return;
@@ -68,9 +85,21 @@ function loop() {
       if (sx + b.w < -20 || sx > W + 20) return;
       drawNesher(sx, b.y, b.vx > 0 ? 1 : -1);
     });
+    spiders.forEach(s => {
+      if (s.state === 'hidden') return;
+      const sx = s.x - cam;
+      if (sx + s.w < -20 || sx > W + 20) return;
+      drawSpider(sx, s.y, s.ceilingY);
+    });
     drawAvi(player.x - cam, player.y, player.facing, player.anim, player.inv, currentLevel >= 2);
     drawShout();
     drawParticles();
+    // Level 3: fade to black during hole transition
+    if (level3Phase === 'transition' && holeTransitionTimer > 0) {
+      const alpha = 1 - holeTransitionTimer / 120;
+      ctx.fillStyle = `rgba(0,0,0,${alpha})`;
+      ctx.fillRect(0, 0, W, H);
+    }
     drawHUD();
 
   } else if (gameState === 'gameover') {
@@ -79,8 +108,18 @@ function loop() {
     startScreen.classList.add('hidden');
     switchWrap.classList.remove('hidden');
     drawBG(); drawPlatforms(); drawGoal(); drawCoins(); drawLifePickups();
-    enemies.forEach(e => { if (!e.alive) return; drawScorpion(e.x - cam, e.y, e.vx < 0 ? -1 : 1, e.anim); });
+    enemies.forEach(e => {
+      if (!e.alive) return;
+      const sx = e.x - cam;
+      if (e.type === 'mouse') drawMouse(sx, e.y, e.vx < 0 ? -1 : 1, e.anim);
+      else drawScorpion(sx, e.y, e.vx < 0 ? -1 : 1, e.anim);
+    });
     birds.forEach(b => { if (!b.alive) return; const sx = b.x - cam; if (sx + b.w >= -20 && sx <= W + 20) drawNesher(sx, b.y, b.vx > 0 ? 1 : -1); });
+    spiders.forEach(s => {
+      if (s.state === 'hidden') return;
+      const sx = s.x - cam;
+      if (sx + s.w >= -20 && sx <= W + 20) drawSpider(sx, s.y, s.ceilingY);
+    });
     drawAvi(player.x - cam, player.y, player.facing, player.anim, player.inv, currentLevel >= 2);
     drawShout(); drawParticles(); drawHUD(); drawGameOver();
 

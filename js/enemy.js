@@ -51,6 +51,107 @@ function drawScorpion(sx, sy, facing, anim) {
   ctx.restore();
 }
 
+// ─── Draw Mouse (cave enemy, level 3) ─────────────────────────────────────
+function drawMouse(sx, sy, facing, anim) {
+  ctx.save();
+  ctx.translate(sx + 12, sy + 11);
+  if (facing < 0) ctx.scale(-1, 1);
+  ctx.translate(-12, -11);
+
+  const bob = Math.sin(frame * 0.15 + anim) * 1;
+  // Body — gray
+  ctx.fillStyle = '#9E9E9E';
+  ctx.fillRect(4, 6 + bob, 16, 12);
+  ctx.fillStyle = '#BDBDBD';
+  ctx.fillRect(5, 7 + bob, 14, 4);
+  // Head
+  ctx.fillStyle = '#757575';
+  ctx.fillRect(18, 8 + bob, 6, 8);
+  ctx.fillStyle = '#1a1a1a';
+  ctx.fillRect(22, 10 + bob, 2, 2);  // eye
+  // Ears
+  ctx.fillStyle = '#9E9E9E';
+  ctx.beginPath();
+  ctx.ellipse(20, 6 + bob, 4, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(24, 6 + bob, 4, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Tail
+  ctx.fillStyle = '#757575';
+  ctx.fillRect(-4, 12 + bob, 8, 2);
+  // Legs (animated)
+  const ly = anim % 2 === 0 ? 0 : 1;
+  ctx.fillStyle = '#616161';
+  ctx.fillRect(6, 18 + ly, 2, 4);
+  ctx.fillRect(14, 18 - ly, 2, 4);
+
+  ctx.restore();
+}
+
+// ─── Draw Spider (cave ceiling, white) ──────────────────────────────────────
+// Hangs from ceiling on white thread, faces down
+function drawSpider(sx, sy, ceilingY = CAVE_CEILING_H) {
+  ctx.save();
+
+  // White wire/thread from ceiling to spider
+  const threadTop = ceilingY;
+  const threadBot = sy + 6;  // attachment at top of spider
+  if (threadBot > threadTop) {
+    ctx.strokeStyle = '#F0F0F0';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(sx + 11, threadTop);
+    ctx.lineTo(sx + 11, threadBot);
+    ctx.stroke();
+  }
+
+  ctx.translate(sx + 11, sy + 13);
+
+  // Body — white/cream
+  ctx.fillStyle = '#F5F5F5';
+  ctx.beginPath();
+  ctx.ellipse(0, 8, 10, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.ellipse(0, 6, 6, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Head
+  ctx.fillStyle = '#EEEEEE';
+  ctx.beginPath();
+  ctx.arc(0, -2, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#1a1a1a';
+  ctx.beginPath();
+  ctx.arc(-2, -3, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(2, -3, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Legs — 4 pairs, splayed down
+  const legPairs = [[-8, 4], [-6, 10], [6, 10], [8, 4]];
+  const wiggle = Math.sin(frame * 0.2) * 2;
+  ctx.strokeStyle = '#E0E0E0';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  legPairs.forEach(([lx, ly], i) => {
+    const w = (i < 2 ? -1 : 1) * (4 + wiggle);
+    ctx.beginPath();
+    ctx.moveTo(lx, ly);
+    ctx.lineTo(lx + w, ly + 8);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-lx, ly);
+    ctx.lineTo(-lx - w, ly + 8);
+    ctx.stroke();
+  });
+
+  ctx.restore();
+}
+
 // ─── Draw Nesher (Israeli eagle) ─────────────────────────────────────────────
 // sx, sy = screen position; facing = 1 (right) or -1 (left)
 function drawNesher(sx, sy, facing) {

@@ -58,6 +58,10 @@ function drawLevelSplash() {
   const savedCam = cam;
   cam = 0;
   drawBG();
+  if (currentLevel === 3) {
+    drawPlatforms();
+    drawGoal();
+  }
   cam = savedCam;
 
   // Dark overlay
@@ -87,9 +91,46 @@ function drawLevelSplash() {
 
 // ─── Background ───────────────────────────────────────────────────────────────
 function drawBG() {
-  const isNight = currentLevel >= 2;
+  const isNight = currentLevel === 2;
+  const inCave = currentLevel >= 3 && (level3Phase === 'cave' || gameState === 'levelSplash');
 
-  if (isNight) {
+  if (inCave) {
+    // Cave interior — dark stone, rocky ceiling at top
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#151210'); g.addColorStop(0.2, '#1a1510');
+    g.addColorStop(0.25, '#2a2218'); g.addColorStop(0.5, '#2a2218');
+    g.addColorStop(1, '#3d3225');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // Rocky stalactite bumps — world coords, no parallax
+    for (let i = 0; i < 45; i++) {
+      const wx = (i * 137 + 40) % (LEVEL_W + 400) - 200;
+      const bx = wx - cam;
+      if (bx + 55 < 0 || bx > W + 55) continue;
+      const bh = 10 + (i * 11 % 14);
+      const bw = 36 + (i * 7 % 28);
+      ctx.fillStyle = '#1a1510';
+      ctx.beginPath();
+      ctx.moveTo(bx, CAVE_CEILING_H);
+      ctx.lineTo(bx + bw / 2, CAVE_CEILING_H + bh);
+      ctx.lineTo(bx + bw, CAVE_CEILING_H);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#2a2218';
+      ctx.beginPath();
+      ctx.moveTo(bx + 3, CAVE_CEILING_H + 2);
+      ctx.lineTo(bx + bw / 2 - 2, CAVE_CEILING_H + bh - 2);
+      ctx.lineTo(bx + bw - 3, CAVE_CEILING_H + 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = '#4a3d2e';
+    for (let i = 0; i < 15; i++) {
+      const wx = (i * 180 + 50) % (LEVEL_W + 300) - 150;
+      const dx = wx - cam;
+      if (dx + 120 < 0 || dx > W) continue;
+      ctx.fillRect(dx, CAVE_FLOOR_Y + 2, 120, 6);
+    }
+  } else if (isNight) {
     // Night desert sky
     const g = ctx.createLinearGradient(0, 0, 0, GY);
     g.addColorStop(0, '#0a0a1a'); g.addColorStop(0.3, '#1a1a3a');
@@ -145,32 +186,89 @@ function drawBG() {
       [120, 0.84], [520, 0.76], [910, 0.88], [1320, 0.8],
       [1710, 0.92], [2130, 0.78], [2550, 0.9], [2960, 0.82],
       [3380, 0.86], [3810, 0.76], [4260, 0.9], [4720, 0.82],
-    ].forEach(([x, scale]) => drawPalmTree(x - cam * 0.38, GY, scale));
+    ].forEach(([x, scale]) => {
+      if (currentLevel >= 3 && x >= HOLE_LEFT) return;
+      drawPalmTree(x - cam * 0.38, GY, scale);
+    });
   }
 }
 
 // ─── Platforms & Ground ───────────────────────────────────────────────────────
 function drawPlatforms() {
-  const isNight = currentLevel >= 2;
+  const isNight = currentLevel === 2;
+  const inCave = currentLevel >= 3 && level3Phase === 'cave';
   platforms.forEach(p => {
     const sx = p.x - cam;
     if (sx + p.w < 0 || sx > W) return;
+    const pInCave = currentLevel >= 3 && level3Phase === 'cave';
 
-    if (p.t === 0) {
+    if (p.t === 2) {
+      // Cave ceiling — rocky texture, scrolls 1:1 with level (no parallax)
+      ctx.fillStyle = '#1e1a14';
+      ctx.fillRect(sx, p.y, p.w, p.h);
+      const tileW = 64;
+      const startWx = Math.floor(cam / tileW) * tileW;
+      for (let wx = startWx; wx < cam + W + tileW; wx += tileW) {
+        const tileSx = wx - cam;
+        for (let i = 0; i < 12; i++) {
+          const rx = tileSx + (i * 17 % 52) + 4;
+          const ry = p.y + (i * 11 % Math.max(1, p.h - 10)) + 3;
+          const rw = 18 + (i * 7 % 16);
+          const rh = 6 + (i * 5 % 8);
+          if (rx + rw < sx || rx > sx + p.w) continue;
+          ctx.fillStyle = (i % 4 === 0) ? '#151008' : '#2a2218';
+          ctx.fillRect(rx, ry, rw, rh);
+        }
+      }
+      for (let i = 0; i < 50; i++) {
+        const wx = (i * 43 + 11) % (LEVEL_W + 200) - 100;
+        const rx = wx - cam;
+        if (rx + 25 < sx || rx > sx + p.w + 25) continue;
+        const ry = p.y + (i * 19 % Math.max(1, p.h - 8)) + 2;
+        ctx.fillStyle = '#3d3225';
+        ctx.fillRect(rx, ry, 12 + (i % 10), 5 + (i % 6));
+      }
+      ctx.fillStyle = '#120e0a';
+      ctx.fillRect(sx, p.y, p.w, 3);
+      // Stalactite bumps along bottom edge for lower ceiling sections (lightweight: 4–5 per segment)
+      if (p.h > CAVE_CEILING_H) {
+        const ceilBottom = p.y + p.h;
+        const nBumps = Math.min(5, Math.max(3, Math.floor(p.w / 120)));
+        for (let i = 0; i < nBumps; i++) {
+          const bx = sx + (i + 1) * (p.w / (nBumps + 1)) - 14;
+          if (bx + 28 < 0 || bx > W) continue;
+          const bh = 8 + (i * 7 % 6);
+          const bw = 24 + (i * 5 % 12);
+          ctx.fillStyle = '#1a1510';
+          ctx.beginPath();
+          ctx.moveTo(bx, ceilBottom);
+          ctx.lineTo(bx + bw / 2, ceilBottom + bh);
+          ctx.lineTo(bx + bw, ceilBottom);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+    } else if (p.t === 0) {
       const g = ctx.createLinearGradient(0, p.y, 0, p.y + 32);
-      if (isNight) {
+      if (pInCave) {
+        g.addColorStop(0, '#3d3225'); g.addColorStop(0.3, '#2a2218'); g.addColorStop(1, '#1a1510');
+      } else if (isNight) {
         g.addColorStop(0, '#5c4520'); g.addColorStop(0.3, '#3d2e14'); g.addColorStop(1, '#2a1f0d');
       } else {
         g.addColorStop(0, '#E8A838'); g.addColorStop(0.3, '#C4861A'); g.addColorStop(1, '#8B5E0A');
       }
       ctx.fillStyle = g; ctx.fillRect(sx, p.y, p.w, p.h);
-      ctx.fillStyle = isNight ? '#4a3818' : '#F0B840'; ctx.fillRect(sx, p.y, p.w, 3);
+      ctx.fillStyle = pInCave ? '#4a3d2e' : (isNight ? '#4a3818' : '#F0B840'); ctx.fillRect(sx, p.y, p.w, 3);
       ctx.strokeStyle = 'rgba(0,0,0,0.12)'; ctx.lineWidth = 1;
       for (let tx = Math.ceil(sx / 42) * 42; tx < sx + p.w; tx += 42) {
         ctx.beginPath(); ctx.moveTo(tx, p.y); ctx.lineTo(tx, p.y + 22); ctx.stroke();
       }
     } else {
-      if (isNight) {
+      if (pInCave) {
+        ctx.fillStyle = '#5a4a3a'; ctx.fillRect(sx, p.y, p.w, p.h);
+        ctx.fillStyle = '#6b5a4a'; ctx.fillRect(sx, p.y, p.w, 3);
+        ctx.fillStyle = '#3d3225'; ctx.fillRect(sx, p.y + p.h - 3, p.w, 3);
+      } else if (isNight) {
         ctx.fillStyle = '#6b5a2a'; ctx.fillRect(sx, p.y, p.w, p.h);
         ctx.fillStyle = '#7a6828'; ctx.fillRect(sx, p.y, p.w, 3);
         ctx.fillStyle = '#4a3a10'; ctx.fillRect(sx, p.y + p.h - 3, p.w, 3);
@@ -185,6 +283,18 @@ function drawPlatforms() {
       }
     }
   });
+
+  // Level 3 desert: dark hole (cave entrance) in ground — only in desert phase
+  if (currentLevel >= 3 && level3Phase === 'desert') {
+    const holeSx = HOLE_LEFT - cam;
+    const holeW = HOLE_RIGHT - HOLE_LEFT;
+    if (holeSx + holeW > 0 && holeSx < W) {
+      const drawX = Math.max(0, holeSx);
+      const drawW = Math.min(holeSx + holeW, W) - drawX;
+      ctx.fillStyle = 'rgba(0,0,0,0.95)';
+      ctx.fillRect(drawX, GY, drawW, H - GY);
+    }
+  }
 
   drawHazards();
 }
@@ -213,7 +323,7 @@ function drawHazards() {
     if (sx < -50 || sx > W + 50) return;
 
     const grow = 0.9 + Math.sin(frame * 0.08 + h.phase) * 0.1;
-    drawCactus(sx, h.y, grow, currentLevel >= 2);
+    drawCactus(sx, h.y, grow, currentLevel === 2);
   });
 }
 
@@ -402,14 +512,23 @@ function drawShout() {
 }
 
 // ─── HUD (score, lives, falafel counter, progress bar) ───────────────────────
+const MENU_BTN = { x: 10, y: 5, w: 52, h: 24 };
+
 function drawHUD() {
   // Top bar
   ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, 34);
 
+  // Menu button
+  ctx.fillStyle = 'rgba(255,255,255,0.2)';
+  rrect(MENU_BTN.x, MENU_BTN.y, MENU_BTN.w, MENU_BTN.h, 4); ctx.fill();
+  ctx.strokeStyle = '#B0BEC5'; ctx.lineWidth = 1; rrect(MENU_BTN.x, MENU_BTN.y, MENU_BTN.w, MENU_BTN.h, 4); ctx.stroke();
+  ctx.fillStyle = '#ECEFF1'; ctx.font = '12px monospace';
+  ctx.fillText('MENU', MENU_BTN.x + 14, MENU_BTN.y + 17);
+
   ctx.fillStyle = '#FFD700'; ctx.font = 'bold 15px monospace';
-  ctx.fillText('SCORE: ' + score, 10, 22);
+  ctx.fillText('SCORE: ' + score, 72, 22);
   ctx.fillStyle = '#FFF9C4'; ctx.font = '12px monospace';
-  ctx.fillText(LEVEL_NAMES[currentLevel] || 'Level ' + currentLevel, 140, 22);
+  ctx.fillText(LEVEL_NAMES[currentLevel] || 'Level ' + currentLevel, 200, 22);
 
   const taken = coins.filter(c => c.taken).length;
   ctx.font = '14px monospace';

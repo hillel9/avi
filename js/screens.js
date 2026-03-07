@@ -87,7 +87,7 @@ function drawWin() {
   ctx.fillStyle = '#FFFFFF'; ctx.font = '22px monospace';
   ctx.fillText('Avi got his Falafel back!', W / 2, 170);
   ctx.font = '16px monospace'; ctx.fillStyle = '#B0BEC5';
-  ctx.fillText('(Level 2 complete — night shift done!)', W / 2, 195);
+  ctx.fillText('(All levels complete — desert, night shift & cave!)', W / 2, 195);
 
   ctx.fillStyle = '#FFD700'; ctx.font = 'bold 26px monospace';
   ctx.fillText('FINAL SCORE: ' + score, W / 2, 220);

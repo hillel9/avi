@@ -8,9 +8,11 @@ function startGame(level = 1, saved = null) {
   winTimer = 0;
   shoutTimer = 0;
   splashTimer = 180;
+  level3Phase = 'desert';
+  holeTransitionTimer = 0;
   player   = { x: 80, y: GY - 60, w: 28, h: 44, vx: 0, vy: 0,
                onGround: false, facing: 1, anim: 0, animT: 0, inv: 0, jumping: false, squatting: false };
-  buildLevel(level);
+  buildLevel(level, level === 3 ? 'cave' : undefined);  // level 3 splash shows cave
   gameState = 'levelSplash';
   if (currentUser) saveUserProgress(currentUser, currentLevel, score, lives);  // register user so they appear in list
 }
@@ -47,17 +49,26 @@ function update() {
   player.vy += GRAVITY;
   player.y  += player.vy;
   const nextX = player.x + player.vx;
-  if (overlapsOverheadPlatform(nextX, player.y, player.w, player.h)) {
+  const effH = player.squatting ? 28 : player.h;
+  if (overlapsOverheadPlatform(nextX, player.y, player.w, effH)) {
     player.vx = 0;
   } else {
     player.x = nextX;
   }
-  player.x   = Math.max(0, Math.min(player.x, LEVEL_W - player.w));
+  const maxX = (currentLevel >= 3 && level3Phase === 'desert') ? LEVEL3_DESERT_END - player.w : LEVEL_W - player.w;
+  player.x   = Math.max(0, Math.min(player.x, maxX));
   player.onGround = resolveAABB(player);
-  if (overlapsOverheadPlatform(player.x, player.y, player.w, player.h)) {
+  if (overlapsOverheadPlatform(player.x, player.y, player.w, effH)) {
     player.vx = 0;
   }
 
+  // Level 3: jump into black hole → transition to cave
+  if (currentLevel >= 3 && level3Phase === 'desert' && holeTransitionTimer <= 0) {
+    if (player.x + player.w > HOLE_LEFT && player.x < HOLE_RIGHT && player.y > GY + 5) {
+      level3Phase = 'transition';
+      holeTransitionTimer = 120;
+    }
+  }
   if (player.y > H + 120) die();
   if (player.inv > 0) player.inv--;
 
@@ -147,6 +158,33 @@ function update() {
     });
   }
 
+  // ── Cave spiders (level 3) — pop, down, up, hide 4 sec ─────────────────────
+  if (currentLevel >= 3 && level3Phase === 'cave') {
+    spiders.forEach(s => {
+      const ceil = s.ceilingY ?? CAVE_CEILING_H;
+      if (s.state === 'hidden') {
+        s.timer--;
+        if (s.timer <= 0) {
+          s.state = 'descending';
+          s.y = ceil;
+        }
+      } else if (s.state === 'descending') {
+        s.y += SPIDER_SPEED;
+        const maxDrop = s.dropMax ?? SPIDER_DROP_MAX;
+        if (s.y >= ceil + maxDrop) {
+          s.state = 'ascending';
+        }
+      } else if (s.state === 'ascending') {
+        s.y -= SPIDER_SPEED;
+        if (s.y <= ceil) {
+          s.state = 'hidden';
+          s.timer = SPIDER_HIDE_F;
+          s.y = ceil;
+        }
+      }
+    });
+  }
+
   // ── Nesher birds (level 2) — move and wrap ─────────────────────────────────
   birds.forEach(b => {
     if (!b.alive) return;
@@ -154,6 +192,17 @@ function update() {
     if (b.x < -60) b.x = LEVEL_W + 60;
     if (b.x > LEVEL_W + 60) b.x = -60;
   });
+
+  // ── Player ↔ Cave spider collisions ───────────────────────────────────────
+  if (player.inv <= 0 && currentLevel >= 3 && level3Phase === 'cave') {
+    spiders.forEach(s => {
+      if (s.state === 'hidden') return;
+      if (player.x + player.w > s.x + 3 && player.x < s.x + s.w - 3 &&
+          player.y + player.h > s.y + 3 && player.y < s.y + s.h - 3) {
+        die();
+      }
+    });
+  }
 
   // ── Player ↔ Nesher bird collisions (stomp = kill, side = die) ────────────
   if (player.inv <= 0 && birds.length > 0) {
@@ -205,6 +254,14 @@ function update() {
     if (currentLevel === 1) {
       currentLevel = 2;
       buildLevel(2);
+      player.x = 80; player.y = GY - 60; player.vx = 0; player.vy = 0;
+      player.inv = 0; cam = 0;
+      splashTimer = 180;
+      gameState = 'levelSplash';
+      if (currentUser) saveUserProgress(currentUser, currentLevel, score, lives);
+    } else if (currentLevel === 2) {
+      currentLevel = 3;
+      buildLevel(3, 'cave');  // build cave for splash to show cave look
       player.x = 80; player.y = GY - 60; player.vx = 0; player.vy = 0;
       player.inv = 0; cam = 0;
       splashTimer = 180;
